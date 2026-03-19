@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Автомобильный гараж – Пост охраны</title>
+    <link rel="stylesheet" href="/static/style.css?v=2025">
+</head>
+<body>
+<div class="container">
+    <h1>Автомобильный гараж</h1>
+    <h3>Пост охраны</h3>
+
+    <div class="grid">
+
+        <!-- Новый клиент -->
+        <div class="card">
+            <h2>Новый клиент</h2>
+            <form action="/client" method="post">
+                <input type="text" name="full_name" placeholder="ФИО" required>
+                <input type="text" name="phone" placeholder="Телефон" required>
+                <input type="text" name="passport" placeholder="Паспорт" required>
+                <button type="submit">Добавить</button>
+            </form>
+        </div>
+
+        <!-- Новое авто -->
+        <div class="card">
+            <h2>Новое авто</h2>
+            <form action="/car" method="post">
+                <input type="text" name="license_plate" placeholder="Госномер" required>
+                <input type="text" name="brand" placeholder="Марка" required>
+                <select name="client_id" required>
+                    <option value="" disabled selected>Владелец</option>
+                    {% for client in clients %}
+                        <option value="{{ client.id }}">{{ client.full_name }} • {{ client.phone }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit">Добавить</button>
+            </form>
+        </div>
+
+        <!-- Въезд -->
+        <div class="card">
+            <h2>Въезд</h2>
+            {% for car in cars %}
+                <form action="/entry/{{ car.id }}" method="post" style="margin:10px 0;">
+                    <button type="submit" class="entry-btn">
+                        {{ car.license_plate }}<br>
+                        <small>{{ car.brand }} • {{ car.client.full_name }}</small>
+                    </button>
+                </form>
+            {% else %}
+                <p>Нет авто</p>
+            {% endfor %}
+        </div>
+
+        <!-- Выезд — УМНЫЙ! -->
+        <div class="card">
+            <h2>Выезд</h2>
+            {% for entry in active_entries %}
+                {% set client = entry.car.client %}
+                <div class="exit-item">
+                    <strong>{{ entry.car.license_plate }}</strong><br>
+                    <small>{{ entry.car.brand }} • {{ client.full_name }}</small><br>
+                    <small>Въезд: {{ entry.entry_time.strftime('%d.%m %H:%M') }}</small>
+
+                    {% if client.has_subscription and client.subscription_until and client.subscription_until > "now"|datetime %}
+                        <div style="color:green; font-weight:bold; margin:10px 0;">
+                            АБОНЕМЕНТ ДЕЙСТВУЕТ до {{ client.subscription_until.strftime('%d.%m.%Y') }}
+                        </div>
+                        <form action="/exit/{{ entry.car.id }}/auto" method="post">
+                            <button type="submit" style="background:#27ae60; color:white; padding:12px; border:none; border-radius:8px; width:100%;">
+                                Выезд по абонементу (0 ₽)
+                            </button>
+                        </form>
+                        <!-- Кнопка выдать новый абонемент -->
+                        <form action="/subscription/{{ client.id }}" method="post" style="margin-top:8px;">
+                            <button type="submit" style="background:#f39c12; color:white; width:100%; padding:10px; border:none; border-radius:6px;">
+                                Продлить абонемент (+30 дней)
+                            </button>
+                        </form>
+                    {% else %}
+                        {% if client.subscription_until %}
+                            <small style="color:orange;">Абонемент истёк {{ client.subscription_until.strftime('%d.%m.%Y') }}</small><br>
+                        {% endif %}
+                        <form action="/exit/{{ entry.car.id }}" method="post">
+                            <select name="tariff_id" required>
+                                {% for tariff in tariffs %}
+                                    <option value="{{ tariff.id }}">{{ tariff.name }} — {{ tariff.rate }} ₽</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="exit-btn">Оплатить и выезд</button>
+                        </form>
+                    {% endif %}
+                </div>
+                <hr>
+            {% else %}
+                <p>Нет машин на стоянке</p>
+            {% endfor %}
+        </div>
+
+    </div>
+
+    <div style="text-align:center; margin:50px;">
+        <a href="/report" target="_blank" style="font-size:18px; color:#2980b9;">Полный отчёт по операциям</a>
+    </div>
+</div>
+</body>
+</html>
